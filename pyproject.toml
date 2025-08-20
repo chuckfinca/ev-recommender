@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ev-recommender"
+version = "0.1.0"
+description = "A machine learning model and API for EV recommendations." # Updated description
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "setuptools>=80.9.0",
+    "pandas",
+    "scikit-learn",
+    "fastapi",
+    "uvicorn[standard]",
+    "joblib",
+]
+
+[project.optional-dependencies]
+dev = [
+    "black>=25.1.0",
+    "mypy>=1.16.1",
+    "pytest>=8.4.1",
+    "ruff>=0.12.2",
+    "jupyterlab",
+    "notebook",
+    "matplotlib",
+    "seaborn",
+]
+
+[tool.setuptools]
+py-modules = ["app", "recommend", "train_model"]
