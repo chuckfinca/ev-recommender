@@ -8,16 +8,17 @@ from sklearn.metrics import mean_squared_error
 import joblib
 import numpy as np
 
+
 def assign_user_profile(row):
     """Categorizes a user based on their dominant preference."""
     prefs = {
-        'range': row['pref_range_importance'],
-        'affordability': row['pref_affordability_importance'],
-        'acceleration': row['pref_acceleration_importance']
+        "range": row["pref_range_importance"],
+        "affordability": row["pref_affordability_importance"],
+        "acceleration": row["pref_acceleration_importance"],
     }
     # Handle cases where preference data might be missing before imputation
     if any(pd.isna(p) for p in prefs.values()):
-        return 'unknown'
+        return "unknown"
 
     # This lambda function is type-checker friendly
     max_pref_key = max(prefs, key=lambda k: prefs[k])
@@ -25,14 +26,14 @@ def assign_user_profile(row):
 
     # If the highest preference is significantly stronger than the others, assign a profile
     if max_pref_val > 3 and max_pref_val > sum(prefs.values()) / 3 + 1:
-        if max_pref_key == 'acceleration':
-            return 'performance_focused'
-        elif max_pref_key == 'affordability':
-            return 'budget_focused'
-        else: # Range is dominant
-            return 'range_focused'
+        if max_pref_key == "acceleration":
+            return "performance_focused"
+        elif max_pref_key == "affordability":
+            return "budget_focused"
+        else:  # Range is dominant
+            return "range_focused"
     else:
-        return 'balanced'
+        return "balanced"
 
 
 # --- 1. Load Data ---
@@ -53,8 +54,8 @@ print(f"Dataset shape after dropping missing targets: {df.shape}")
 # --- 3. Feature Engineering ---
 print("Performing feature engineering...")
 # Create categorical user profiles
-df['user_profile'] = df.apply(assign_user_profile, axis=1)
-df = pd.get_dummies(df, columns=['user_profile'], prefix='profile', dummy_na=False)
+df["user_profile"] = df.apply(assign_user_profile, axis=1)
+df = pd.get_dummies(df, columns=["user_profile"], prefix="profile", dummy_na=False)
 
 # Create interaction "alignment" features
 df["range_match_score"] = df["pref_range_importance"] * df["ev_range_score"]
@@ -77,9 +78,7 @@ df["preference_strength"] = (
 # Instead of a static list, we dynamically determine the feature columns.
 # We exclude identifiers and the target variable itself.
 target = "user_liked_score"
-features = [
-    col for col in df.columns if col not in ['user_id', 'vehicle_id', target]
-]
+features = [col for col in df.columns if col not in ["user_id", "vehicle_id", target]]
 print(f"Features used for training: {features}")
 
 X = df[features]
@@ -129,10 +128,7 @@ print(f"Model OOB Score: {model_pipeline.named_steps['regressor'].oob_score_:.4f
 # --- 9. Save the Trained Model Pipeline ---
 # Also save the list of feature columns with the model.
 # This is crucial for ensuring the API uses the exact same features in the same order.
-model_and_features = {
-    'model': model_pipeline,
-    'features': features
-}
+model_and_features = {"model": model_pipeline, "features": features}
 model_filename = "model.joblib"
 joblib.dump(model_and_features, model_filename)
 print(f"Model pipeline and features saved to '{model_filename}'")
