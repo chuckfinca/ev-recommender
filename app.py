@@ -83,5 +83,5 @@ async def recommend_for_user(
     )
 
     # The **rec syntax unpacks each dictionary into keyword arguments for the Recommendation model.
-    validated_recs = [Recommendation(**rec) for rec in recommendations]
+    validated_recs = [Recommendation(**rec) for rec in recommendations]  # type: ignore
     return RecommendationResponse(user_id=user_id, recommendations=validated_recs)
