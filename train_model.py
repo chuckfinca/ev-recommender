@@ -8,6 +8,32 @@ from sklearn.metrics import mean_squared_error
 import joblib
 import numpy as np
 
+def assign_user_profile(row):
+    """Categorizes a user based on their dominant preference."""
+    prefs = {
+        'range': row['pref_range_importance'],
+        'affordability': row['pref_affordability_importance'],
+        'acceleration': row['pref_acceleration_importance']
+    }
+    # Handle cases where preference data might be missing before imputation
+    if any(pd.isna(p) for p in prefs.values()):
+        return 'unknown'
+    
+    max_pref_key = max(prefs, key=lambda k: prefs[k])
+    max_pref_val = prefs[max_pref_key]
+
+    # If the highest preference is significantly stronger than the others, assign a profile
+    if max_pref_val > 3 and max_pref_val > sum(prefs.values()) / 3 + 1:
+        if max_pref_key == 'acceleration':
+            return 'performance_focused'
+        elif max_pref_key == 'affordability':
+            return 'budget_focused'
+        else: # Range is dominant
+            return 'range_focused'
+    else:
+        return 'balanced'
+
+
 # --- 1. Load Data ---
 print("Loading dataset...")
 try:
@@ -25,7 +51,14 @@ print(f"Dataset shape after dropping missing targets: {df.shape}")
 
 
 # --- 3. Feature Engineering ---
+# --- In train_model.py, after loading the data ---
 print("Performing feature engineering...")
+# APPLY THE FUNCTION TO CREATE THE NEW FEATURE
+df['user_profile'] = df.apply(assign_user_profile, axis=1)
+
+# THEN ONE-HOT ENCODE IT
+df = pd.get_dummies(df, columns=['user_profile'], prefix='profile')
+
 # Create "alignment" features that capture the interaction between user preferences and EV features.
 # This is the core logic of the personalization model.
 df["range_match_score"] = df["pref_range_importance"] * df["ev_range_score"]
@@ -59,6 +92,11 @@ features = [
     "affordability_match_score",
     "acceleration_match_score",
     "preference_strength",
+    'profile_balanced',
+    'profile_budget_focused',
+    'profile_performance_focused',
+    'profile_range_focused',
+    'profile_unknown'
 ]
 target = "user_liked_score"
 
